@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sheet - Apple Style Learning App</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Chart.js for Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <!-- Apple Style Glassmorphism Header / Navigation -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="brand">Sheet</div>
+      <nav class="nav-menu">
+        <button class="nav-item active" onclick="switchTab('home')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          ホーム
+        </button>
+        <button class="nav-item" onclick="switchTab('add')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>
+          問題登録
+        </button>
+        <button class="nav-item" onclick="switchTab('review')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          復習
+        </button>
+        <button class="nav-item" onclick="switchTab('analytics')">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          学習分析
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- Objective Banner -->
+    <div id="countdown-banner" class="apple-card banner-card">
+      <div class="banner-content">
+        <span class="banner-title">目標カウントダウン</span>
+        <div class="banner-days"><span id="days-left">--</span> <small>日</small></div>
+      </div>
+      <button class="btn btn-tertiary" onclick="openExamModal()">目標日設定</button>
+    </div>
+
+    <!-- 1. ホーム モード -->
+    <section id="tab-home" class="tab-content active">
+      <div class="section-header">
+        <h2>ホーム & ライブラリ</h2>
+        <p class="section-sub">登録した問題を閲覧・検索できます</p>
+      </div>
+
+      <!-- Filter Card -->
+      <div class="apple-card filter-card">
+        <div class="search-wrapper">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="search-input" class="apple-input search-input" placeholder="タイトル・問題文・キーワードで検索..." oninput="renderQuestions()">
+        </div>
+        
+        <div class="filter-group">
+          <div class="filter-item">
+            <label>① 科目</label>
+            <select id="filter-subject" class="apple-select" onchange="renderQuestions()">
+              <option value="">すべての科目</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label>② フォルダ</label>
+            <select id="filter-folder" class="apple-select" onchange="renderQuestions()">
+              <option value="">すべてのフォルダ</option>
+            </select>
+          </div>
+          <div class="filter-item">
+            <label>③ ラベル</label>
+            <select id="filter-label" class="apple-select" onchange="renderQuestions()">
+              <option value="">すべてのラベル</option>
+              <option value="苦手">苦手</option>
+              <option value="頻出">頻出</option>
+              <option value="要暗記">要暗記</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid for Cards -->
+      <div id="questions-list" class="apple-grid"></div>
+    </section>
+
+    <!-- 2. 問題登録 モード -->
+    <section id="tab-add" class="tab-content">
+      <div class="section-header">
+        <h2 id="form-title">新規問題の登録</h2>
+        <p class="section-sub">写真の撮影やテキストの登録、タグ付けが行えます</p>
+      </div>
+
+      <form id="question-form" class="apple-card form-card" onsubmit="handleSaveQuestion(event)">
+        <input type="hidden" id="edit-id" value="">
+
+        <div class="form-group">
+          <label>タイトル <span class="required">*</span></label>
+          <input type="text" id="q-title" class="apple-input" required placeholder="例：民法第94条2項の対抗要件 / PCOSの診断基準">
+        </div>
+
+        <!-- Image Upload & Preview Section -->
+        <div class="form-group">
+          <label>問題画像（カメラ撮影・アップロード）</label>
+          <div class="file-upload-wrapper">
+            <input type="file" id="q-images" accept="image/*" multiple capture="environment" class="file-input-hidden" onchange="handleImageUpload(event)">
+            <label for="q-images" class="file-upload-btn">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              画像を選択または撮影
+            </label>
+            <button type="button" class="btn btn-secondary btn-ocr" id="ocr-btn" onclick="runFastOCR()">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></svg>
+              高速文字抽出 (OCR)
+            </button>
+          </div>
+          <!-- Compact Thumbnails -->
+          <div id="image-preview" class="compact-preview-grid"></div>
+          <span id="ocr-status" class="status-text"></span>
+        </div>
+
+        <div class="form-group">
+          <label>問題文（OCR解析・編集）</label>
+          <textarea id="q-ocr-text" class="apple-textarea" rows="4" placeholder="問題文がここに読み込まれます..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>メモ・解答・解説</label>
+          <textarea id="q-memo" class="apple-textarea" rows="3" placeholder="重要なポイントや解説を入力..."></textarea>
+        </div>
+
+        <div class="divider"></div>
+        <div class="form-section-label">分類設定</div>
+
+        <div class="form-group">
+          <label>① 科目（手入力で自由設定）</label>
+          <input type="text" id="q-subject" class="apple-input" placeholder="例：民法、内科、英語、基本情報 など">
+        </div>
+
+        <div class="form-group">
+          <label>② 所属フォルダ（複数選択可）</label>
+          <select id="q-folders" multiple class="apple-select multi-select"></select>
+          <span class="form-hint">※フォルダの追加はフォルダ管理ボタンから行えます</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>③ ラベル</label>
+            <select id="q-label" class="apple-select">
+              <option value="">なし</option>
+              <option value="苦手">苦手</option>
+              <option value="頻出">頻出</option>
+              <option value="要暗記">要暗記</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>分野・サブジャンル</label>
+            <input type="text" id="q-field" class="apple-input" placeholder="例：物権、循環器、文法">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>タグ（カンマ区切り）</label>
+          <input type="text" id="q-tags" class="apple-input" placeholder="例：重要, 過去問2024, 記述式">
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">保存する</button>
+          <button type="button" class="btn btn-secondary" onclick="resetForm()">キャンセル</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 3. 復習 モード -->
+    <section id="tab-review" class="tab-content">
+      <div class="section-header">
+        <h2>復習 & トレーニング</h2>
+        <p class="section-sub">記憶の定着度に応じた復習が行えます</p>
+      </div>
+
+      <div class="review-segmented-control">
+        <button class="seg-btn active" onclick="filterReviewList('all', this)">すべて</button>
+        <button class="seg-btn" onclick="filterReviewList('due', this)">本日復習</button>
+        <button class="seg-btn" onclick="filterReviewList('incorrect', this)">間違えた問題</button>
+        <button class="seg-btn" onclick="filterReviewList('bedtime', this)">寝る前リスト</button>
+        <button class="seg-btn" onclick="filterReviewList('exam', this)">試験直前</button>
+        <button class="seg-btn" onclick="filterReviewList('unseen', this)">未閲覧</button>
+      </div>
+
+      <div id="review-list" class="apple-grid"></div>
+    </section>
+
+    <!-- 4. 学習分析 モード -->
+    <section id="tab-analytics" class="tab-content">
+      <div class="section-header">
+        <h2>学習分析 & ダッシュボード</h2>
+        <p class="section-sub">正答率や学習時間の進捗状況を可視化します</p>
+      </div>
+
+      <div id="weakness-alert" class="apple-card alert-card"></div>
+
+      <div class="chart-grid">
+        <div class="apple-card chart-card">
+          <h3>科目別 正答率 (%)</h3>
+          <div class="chart-container">
+            <canvas id="subjectChart"></canvas>
+          </div>
+        </div>
+        <div class="apple-card chart-card">
+          <h3>学習時間の推移 (分)</h3>
+          <div class="chart-container">
+            <canvas id="timeChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modal: Settings / Exam Date -->
+    <div id="modal-exam" class="modal">
+      <div class="modal-content apple-card">
+        <div class="modal-header">
+          <h3>目標日・フォルダ設定</h3>
+          <span class="close-btn" onclick="closeExamModal()">&times;</span>
+        </div>
+        <div class="form-group">
+          <label>目標日（試験日）</label>
+          <input type="date" id="exam-date-input" class="apple-input" onchange="setExamDate(this.value)">
+        </div>
+        <div class="divider"></div>
+        <div class="form-group">
+          <label>フォルダの追加</label>
+          <div class="inline-input-group">
+            <input type="text" id="new-folder-name" class="apple-input" placeholder="新しいフォルダ名">
+            <button class="btn btn-primary" onclick="addFolder()">追加</button>
+          </div>
+          <ul id="folder-list" class="folder-list"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Problem Details & Review Solution -->
+    <div id="modal-review" class="modal">
+      <div class="modal-content apple-card modal-large">
+        <div class="modal-header">
+          <h3 id="modal-q-title">問題の詳細</h3>
+          <span class="close-btn" onclick="closeReviewModal()">&times;</span>
+        </div>
+        <div id="modal-review-body"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
